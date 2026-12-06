@@ -1,0 +1,10 @@
+# GREPO data (tens of GB) and graph caches: rebuilt by run_all.sh
+data/
+# large or reproducible outputs; results/runs and results/bm25 are small and kept
+results/scores/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# write-up and PDFs are kept out of the repo
+report/
+*.pdf
