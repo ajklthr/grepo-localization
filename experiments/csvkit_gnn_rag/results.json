@@ -1,0 +1,79 @@
+{
+  "experiment": "csvkit-fixed-linking-290-v1",
+  "split_sizes": {
+    "train": 290,
+    "validation": 299,
+    "test": 866
+  },
+  "mean_node_mrr": 0.9305273280274596,
+  "mean_complete_proof_recall": 0.7798306389530408,
+  "matches_reference": true,
+  "runs": [
+    {
+      "seed": 42,
+      "training": {
+        "validation_mrr": 0.9065221923122241,
+        "epoch": 3,
+        "eligible_training": 290
+      },
+      "metrics": {
+        "questions": 866,
+        "linked": 866,
+        "complete_proof_in_subgraph": 866,
+        "node_hits_at_1": 796,
+        "node_hits_at_5": 829,
+        "node_mrr": 0.9374238242058228,
+        "complete_proof_hits": 732,
+        "mean_best_proof_edge_recall": 0.9108929946112394,
+        "same_seed_pairs": {
+          "pairs": 209,
+          "correct_both_directions": 194
+        }
+      }
+    },
+    {
+      "seed": 43,
+      "training": {
+        "validation_mrr": 0.922014353400223,
+        "epoch": 4,
+        "eligible_training": 290
+      },
+      "metrics": {
+        "questions": 866,
+        "linked": 866,
+        "complete_proof_in_subgraph": 866,
+        "node_hits_at_1": 757,
+        "node_hits_at_5": 834,
+        "node_mrr": 0.9149951833373152,
+        "complete_proof_hits": 639,
+        "mean_best_proof_edge_recall": 0.8610469591993841,
+        "same_seed_pairs": {
+          "pairs": 209,
+          "correct_both_directions": 104
+        }
+      }
+    },
+    {
+      "seed": 44,
+      "training": {
+        "validation_mrr": 0.9071085918912006,
+        "epoch": 4,
+        "eligible_training": 290
+      },
+      "metrics": {
+        "questions": 866,
+        "linked": 866,
+        "complete_proof_in_subgraph": 866,
+        "node_hits_at_1": 802,
+        "node_hits_at_5": 821,
+        "node_mrr": 0.939162976539241,
+        "complete_proof_hits": 655,
+        "mean_best_proof_edge_recall": 0.8593148575827559,
+        "same_seed_pairs": {
+          "pairs": 209,
+          "correct_both_directions": 199
+        }
+      }
+    }
+  ]
+}
