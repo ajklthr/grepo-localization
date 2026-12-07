@@ -38,6 +38,7 @@ The full tables (each change and its paired difference, what was tried and dropp
 | Train (GAT, R-GCN, APPNP, MLP, query-conditioned) | `train.py` | `results/runs/*.csv` |
 | Tables | `evaluate.py` | stdout |
 | Failure analysis | `failures.py` | stdout |
+| Set decoder with STOP vs Top-K and greedy (on saved encoder scores) | `decoder.py` | `results/decoder/` |
 
 `run_all.sh` runs everything in order. `models.py` holds the encoders, the losses, the training loop and the metric.
 `data.py` holds the loading, the chronological split and the per-issue graph construction.

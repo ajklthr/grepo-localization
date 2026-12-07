@@ -32,7 +32,7 @@ python train.py --variant pprcf_past --models gat appnp mlp
 python train.py --variant pprcf_past --models gat appnp --hidden 128
 python train.py --variant pprcf_past --models gat appnp --loss bce+list
 python train.py --variant pprcf_past_walk --models gat appnp mlp
-python train.py --variant pprcf_past_walk_tests --models gat appnp mlp rgcn
+python train.py --variant pprcf_past_walk_tests --models gat appnp mlp rgcn --save-scores
 python train.py --variant pprcf_past_walk_qc --models qc-gat qcf-gat qc-rgcn qc-appnp qc-mlp
 
 # 5. setting B: non-test gold
@@ -40,7 +40,14 @@ python train.py --variant onehop_nt --models gat
 python train.py --variant hybrid_nt --models gat
 python train.py --variant pprcf_past_walk_nt --models gat appnp mlp
 python train.py --variant pprcf_past_walk_tests_nt --models gat appnp rgcn
-python train.py --variant pprcf_past_walk_qc_nt --models qc-gat qcf-gat qc-rgcn qc-appnp qc-mlp
+python train.py --variant pprcf_past_walk_qc_nt --models qc-gat qcf-gat qc-rgcn qc-appnp qc-mlp --save-scores
 
 # 6. tables
 python evaluate.py | tee results/summary.txt
+
+# 7. set decoder on the final encoder of each setting (uses the scores saved above)
+mkdir -p results/decoder
+python decoder.py --scores joint_pprcf_past_walk_tests__rgcn --variant pprcf_past_walk_tests \
+                  --emb-variant pprcf_past_walk_qc --name A | tee results/decoder/A.log
+python decoder.py --scores joint_pprcf_past_walk_qc_nt__qcf-gat --variant pprcf_past_walk_qc_nt \
+                  --name B | tee results/decoder/B.log

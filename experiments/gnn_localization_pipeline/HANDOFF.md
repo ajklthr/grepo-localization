@@ -6,8 +6,9 @@
 - **Results:** every run behind our write-up is in `results/runs/`. `python evaluate.py` rebuilds all of its tables
   from these files, with no data download needed (the output is saved in `results/summary.txt`).
 - **Best models, picked on validation, single models:**
-  - Setting A (all gold): all@20 24.5, all@50 33.3.
-  - Setting B (non-test gold): all@20 38.0, all@50 47.5.
+  - Setting A (all gold): all@20 24.5, all@50 33.3 (Hit@20 62.5, recall@20 39.5).
+  - Setting B (non-test gold): all@20 38.0, all@50 47.5 (Hit@20 68.7, recall@20 51.9).
+- **Set decoder:** tried in three forms. None beats Top-K (see below).
 
 ## What we learned
 
@@ -24,35 +25,67 @@
 3. **Tests are a big part of the gold set** (18–40% of gold functions in the test repos). Nothing in the issue or the
    history predicts which tests a fix edits. Setting B drops them, and there the graph layers help about twice as much.
 
-## Gap to the proposal (the main thing left to do)
+## Set decoder (the proposal's method): tried, no gain
 
 The proposal's contribution is a **set-aware decoder**. It builds the answer one node at a time, conditioned on the
-nodes already picked and the remaining budget, and is compared against Top-K, tuned thresholds and MMR at the same
-inspection budget. **It has not been built.** all@K is the proposal's complete-set recall with a budget of K nodes.
+nodes already picked and the remaining budget, with a STOP action, and is compared against Top-K and tuned
+thresholds at the same inspection budget. all@K is the proposal's complete-set recall with a budget of K nodes.
+All three versions below re-rank a frozen encoder's candidates.
 
-Suggested plan:
+1. **Selection rules** (early, on the 1-hop pool with GAT; the scripts were not carried over): a tuned score
+   threshold, a predicted set size and MMR. All within about one point of Top-K.
+2. **Greedy co-change decoder** (early, 1-hop pool): next node = score + beta * max relation to the picked set.
+   Within one point of Top-K.
+3. **Learned decoder** (`decoder.py`, on the final encoder of each setting). For each candidate in the top 150:
+   - logit = scale * encoder score + MLP(static features, max/mean relation to the picked set, budget used and left);
+   - relations: same file, same class, 1 and 2 hops in the code graph, co-fixed by a similar past issue or a walk
+     issue, embedding cosine;
+   - a STOP head;
+   - loss: -log p(any gold not yet picked), or STOP once none is left, on sampled rollouts with budgets of 5–50.
 
-1. **Freeze an encoder.** Retrain the setting B model, adding a dump of the node hidden states next to the scores.
-   Start from `models.score` and `train.py --save-scores`.
-2. **Build the decoder.** Score the next node from its GNN score and hidden state, plus features of the picked set:
-   - same file or class as a picked node;
-   - graph distance to the picked set;
-   - the number picked so far;
-   - the remaining budget.
+   Trained on the validation issues (the encoder did not train on them), with the epoch count picked by 5-fold
+   cross-validation inside them, and evaluated once on test. The greedy baseline (version 2) is re-tuned on the same
+   validation issues.
 
-   Add a STOP action. Supervise with "any remaining gold node is correct" (permutation-insensitive).
-3. **Add the baselines** on the same candidates: Top-K, a tuned score threshold, a predicted set size, and MMR.
-4. **Report all@K and recall-cost curves.** Budgets can be counted in nodes, or in code tokens from the `attr`
-   column of the node table.
+Test all@K, 3 seeds, difference vs Top-K [95% CI]:
 
-Upper bound to keep in mind: a decoder only reorders the pool. Only the 25% of issues whose whole gold set is
-in the pool, but ranked below 20, can be fixed this way. About half of those miss exactly one function, which
-usually shares a file with gold the model already found. That is the proposal's "complementary component" case.
+| Setting | K | Top-K | Greedy | Learned |
+|---|---|---|---|---|
+| A | 5 | 13.6 | +0.0 [−0.4, +0.4] | −0.3 [−0.7, +0.1] |
+| A | 10 | 19.9 | −0.2 [−0.7, +0.3] | −0.3 [−0.7, +0.1] |
+| A | 20 | 24.5 | +0.5 [+0.0, +1.1] | −0.4 [−0.8, +0.1] |
+| A | 50 | 33.3 | −0.1 [−0.6, +0.4] | −0.1 [−0.5, +0.4] |
+| B | 5 | 23.5 | −0.2 [−1.0, +0.6] | +0.2 [−0.6, +1.0] |
+| B | 10 | 31.3 | −0.4 [−1.3, +0.4] | +0.4 [−0.6, +1.4] |
+| B | 20 | 38.0 | +0.1 [−0.6, +0.9] | +0.0 [−1.0, +1.0] |
+| B | 50 | 47.5 | −0.4 [−1.1, +0.3] | +1.1 [−0.1, +2.4] |
+
+With STOP (at most 50 nodes) it does worse than a fixed K of the same average size:
+- setting A: it almost never stops (49.6 nodes on average);
+- setting B: it stops at 9.5 nodes on average and completes 25.5% of issues, vs 31.1% for Top-K and 29.1% for a
+  score threshold at the same average size.
+
+In setting A, cross-validation picked 0–5 epochs, so the learned decoder stays close to Top-K.
+
+**Why it doesn't help.** The room exists: in both settings about 19% of test issues have their whole gold set in
+the top 150 but are incomplete at K=20, and over half of those miss a single function. The picked set says little
+about which candidate that is:
+- about 55–58 candidates per issue ranked 21–150 share a file with a top-20 node, and only 2–3% of them are gold
+  (vs 0.7–0.8% of the others);
+- the other relations cover fewer of the missing gold nodes and are about as imprecise (2–4% gold);
+- the encoder's message passing already sees these relations.
+
+Results are in `results/decoder/` (per-issue CSVs and logs).
+
+**What is still untried.**
+- Decoder features from the encoder's hidden states (needs a hidden-state dump next to `--save-scores`).
+- More training issues: the decoder sees only about 540 validation issues. Out-of-fold encoder scores on the
+  training issues would give several times more.
 
 Other open items from the proposal:
-- the Hit@K numbers;
 - GraphSAGE runs (the encoder is in `models.py`, use `--models sage`);
-- held-out-repo evaluation (train on three repos, test on the fourth).
+- held-out-repo evaluation (train on three repos, test on the fourth);
+- recall-cost curves with budgets in code tokens (`attr` column of the node table).
 
 ## Practical notes
 
